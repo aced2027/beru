@@ -40,6 +40,27 @@ If you use the LiveKit CLI or MCP Server to search or browse documentation, also
 
 Voice AI agents are highly sensitive to excessive latency. For this reason, it's important to design complex agents in a structured manner that minimizes the amount of irrelevant context and unnecessary tools included in requests to the LLM. LiveKit Agents supports handoffs (one agent hands control to another) and tasks (tightly-scoped prompts to achieve a specific outcome) to support building reliable workflows. You should make use of these features, instead of writing long instruction prompts that cover multiple phases of a conversation.  Refer to the [documentation](https://docs.livekit.io/agents/build/workflows/) for more information.
 
+### Browser agent
+
+Beru has a dedicated `BrowserAgent` (defined in `src/browser_agent.py`) that provides full Playwright browser control. The main `Assistant` agent hands off to `BrowserAgent` via the `browse_internet` tool when sir asks to visit or interact with a website.
+
+**Architecture:**
+
+- `src/browser_manager.py` — Shared Playwright lifecycle manager (browser start/stop, page creation). Uses headless Chromium with 15s element timeout, 20s navigation timeout.
+- `src/browser_agent.py` — The `BrowserAgent` agent with 7 tools: `navigate`, `click_element`, `type_text`, `read_page`, `take_screenshot`, `go_back`, `scroll_page`. Also has `return_to_beru` to hand control back to the main agent.
+- `src/agent.py` — The main `Assistant` agent has a `browse_internet` tool that hands off to `BrowserAgent`. Tool descriptions are in the agent's system instructions.
+
+**Voice-specific design notes:**
+
+- All tool outputs are capped at 3000 chars (body text) and 2000 chars (ARIA snapshots) to keep context within budget.
+- The browser agent describes pages in natural spoken language, never raw HTML.
+- JS dialogs (`alert`, `confirm`) are auto-dismissed to prevent hangs.
+- Pages are persisted across tool calls within one session so multi-step browsing works (navigate -> click -> type -> click).
+
+**Adding a new browser tool:** Add a `@function_tool` method to `BrowserAgent` in `src/browser_agent.py`. Keep the docstring concise and voice-friendly. Update the `_BROWSER_INSTRUCTIONS` string if the tool needs special guidance.
+
+**Playwright browsers for deployment:** The Dockerfile installs Chromium and its runtime dependencies. For local development: `uv run playwright install chromium`.
+
 ## Testing
 
 When possible, add tests for agent behavior. Add a scenario to `scenarios.yaml` and run it with `lk agent simulate --scenarios scenarios.yaml`. The scenarios run in CI on every merge to main; read the [simulations documentation](https://docs.livekit.io/agents/start/testing/simulations/) before editing them.

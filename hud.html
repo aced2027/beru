@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>F.R.I.D.A.Y. · Beru Trading Desk</title>
+  <meta name="description" content="Beru AI Trading Desk — one master, five specialists. Live market pulse, agent status, NYSE session clock." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&family=Cinzel:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS
+    ===================================================================== */
+    :root {
+      --bg:           #07080c;
+      --bg-panel:     rgba(12, 14, 22, 0.82);
+      --bg-card:      rgba(18, 21, 34, 0.70);
+      --border:       rgba(212, 175, 55, 0.14);
+      --border-hover: rgba(212, 175, 55, 0.35);
+      --gold:         #d4af37;
+      --gold-dim:     #9a7c1e;
+      --gold-glow:    rgba(212, 175, 55, 0.25);
+      --text-primary: #e8e4d8;
+      --text-muted:   #6b6759;
+      --text-dim:     #3d3b34;
+      --green:        #29d98e;
+      --red:          #e85b5b;
+      --blue:         #4a9eff;
+      --purple:       #a855f7;
+      --teal:         #2dd4bf;
+      --orange:       #f97316;
+
+      /* Agent accent colours */
+      --beru-color:   #d4af37;
+      --atlas-color:  #4a9eff;
+      --athena-color: #29d98e;
+      --sentinel-color:#e85b5b;
+      --browser-color:#a855f7;
+    }
+
+    /* =====================================================================
+       RESET & BASE
+    ===================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.06) 2px,
+        rgba(0,0,0,0.06) 4px
+      );
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    /* Ambient blue edge glow */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 0% 50%, rgba(30,50,120,0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 100% 50%, rgba(30,50,120,0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 80% 30% at 50% 100%, rgba(212,175,55,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =====================================================================
+       LAYOUT
+    ===================================================================== */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100vw; height: 100vh;
+      display: grid;
+      grid-template-rows: 48px 1fr 36px;
+      grid-template-columns: 320px 1fr 300px;
+      grid-template-areas:
+        "header header header"
+        "left   center right"
+        "footer footer footer";
+      gap: 1px;
+      background: rgba(212,175,55,0.06);
+      padding: 0;
+    }
+
+    /* =====================================================================
+       GLASS PANEL BASE
+    ===================================================================== */
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(212,175,55,0.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+       HEADER
+    ===================================================================== */
+    #header {
+      grid-area: header;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: rgba(7,8,12,0.95);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-text {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-shadow: 0 0 20px var(--gold-glow);
+    }
+
+    .logo-sep {
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--green);
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .header-clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .header-date {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 1px;
+    }
+
+    /* =====================================================================
+       LEFT PANEL — Market Pulse + Signal Log
+    ===================================================================== */
+    #left {
+      grid-area: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .section-label {
+      font-size: 8px;
+      letter-spacing: 3px;
+      color: var(--gold-dim);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      padding: 10px 16px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Ticker cards */
+    #market-pulse {
+      flex: 0 0 auto;
+    }
+
+    .ticker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: rgba(212,175,55,0.06);
+    }
+
+    .ticker-card {
+      background: var(--bg-card);
+      padding: 11px 14px;
+      cursor: default;
+      transition: background 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ticker-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .ticker-card:hover { background: rgba(212,175,55,0.05); }
+    .ticker-card:hover::after { transform: scaleX(1); }
+
+    .ticker-symbol {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .ticker-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 3px 0 2px;
+      transition: color 0.3s;
+    }
+
+    .ticker-change {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .ticker-change.up   { color: var(--green); }
+    .ticker-change.down { color: var(--red); }
+
+    .ticker-bar {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 3px;
+    }
+    .ticker-bar.up   { background: linear-gradient(to bottom, var(--green), transparent); opacity: 0.4; }
+    .ticker-bar.down { background: linear-gradient(to bottom, var(--red), transparent); opacity: 0.4; }
+
+    /* Mini sparkline */
+    .ticker-spark {
+      margin-top: 4px;
+      height: 20px;
+    }
+
+    .ticker-spark svg {
+      width: 100%; height: 100%;
+    }
+
+    /* Signal log */
+    #signal-log {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    #signal-entries {
+      flex: 1 1 0;
+      overflow-y: auto;
+      padding: 8px 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .signal-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 14px;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.5;
+      border-bottom: 1px solid rgba(212,175,55,0.04);
+      animation: slide-in 0.35s ease forwards;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .signal-time {
+      color: var(--text-dim);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 9px;
+      margin-top: 1px;
+    }
+
+    .signal-agent {
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .signal-msg { color: var(--text-muted); flex: 1; }
+
+    .signal-entry.info    .signal-agent { background: rgba(74,158,255,0.15); color: var(--blue); }
+    .signal-entry.success .signal-agent { background: rgba(41,217,142,0.15); color: var(--green); }
+    .signal-entry.warn    .signal-agent { background: rgba(249,115,22,0.15);  color: var(--orange); }
+    .signal-entry.veto    .signal-agent { background: rgba(232,91,91,0.15);   color: var(--red); }
+    .signal-entry.gold    .signal-agent { background: rgba(212,175,55,0.15);  color: var(--gold); }
+
+    /* =====================================================================
+       CENTER PANEL — Orb + Agent Constellation
+    ===================================================================== */
+    #center {
+      grid-area: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Grid lines background */
+    #center::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(212,175,55,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212,175,55,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 80%);
+    }
+
+    .constellation-wrap {
+      position: relative;
+      width: 420px;
+      height: 420px;
+      flex-shrink: 0;
+    }
+
+    /* Central orb */
+    #orb {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 110px; height: 110px;
+    }
+
+    .orb-outer {
+      width: 110px; height: 110px;
+      border-radius: 50%;
+      border: 1px solid rgba(212,175,55,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: orb-rotate 12s linear infinite;
+      position: relative;
+    }
+
+    @keyframes orb-rotate {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .orb-outer::before {
+      content: '';
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 1px dashed rgba(212,175,55,0.1);
+      animation: orb-rotate 30s linear infinite reverse;
+    }
+
+    .orb-mid {
+      width: 86px; height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%,
+        rgba(212,175,55,0.35) 0%,
+        rgba(212,175,55,0.12) 40%,
+        rgba(7,8,12,0.8) 100%);
+      border: 1px solid rgba(212,175,55,0.30);
+      box-shadow:
+        0 0 30px rgba(212,175,55,0.20),
+        0 0 60px rgba(212,175,55,0.10),
+        inset 0 0 30px rgba(212,175,55,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: orb-pulse 3s ease-in-out infinite;
+      position: relative;
+    }
+
+    @keyframes orb-pulse {
+      0%, 100% { box-shadow: 0 0 30px rgba(212,175,55,0.20), 0 0 60px rgba(212,175,55,0.10), inset 0 0 30px rgba(212,175,55,0.08); }
+      50%       { box-shadow: 0 0 45px rgba(212,175,55,0.35), 0 0 90px rgba(212,175,55,0.18), inset 0 0 40px rgba(212,175,55,0.14); }
+    }
+
+    .orb-label {
+      font-family: 'Cinzel', serif;
+      font-size: 8px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-shadow: 0 0 10px var(--gold-glow);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* Connection lines (SVG) */
+    #constellation-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    .conn-line {
+      stroke: rgba(212,175,55,0.12);
+      stroke-width: 1;
+      stroke-dasharray: 4 8;
+      animation: dash-flow 4s linear infinite;
+    }
+
+    @keyframes dash-flow {
+      from { stroke-dashoffset: 48; }
+      to   { stroke-dashoffset: 0; }
+    }
+
+    /* Agent nodes */
+    .agent-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: default;
+    }
+
+    .node-ring {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s;
+      opacity: 0.85;
+    }
+
+    .agent-node:hover .node-ring {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+
+    .node-ring::before {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, currentColor 0%, transparent 70%);
+      opacity: 0.12;
+    }
+
+    .node-icon {
+      font-size: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .node-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .node-status-dot {
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .node-idle .node-status-dot { animation: none; opacity: 0.35; }
+    .node-active .node-status-dot { animation: pulse-dot 0.8s ease-in-out infinite; }
+
+    /* Centre metrics strip */
+    .center-metrics {
+      display: flex;
+      gap: 0;
+      width: 100%;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(7,8,12,0.6);
+    }
+
+    .metric-cell {
+      flex: 1;
+      padding: 10px 16px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-cell:last-child { border-right: none; }
+
+    .metric-label {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .metric-value.gold { color: var(--gold); }
+    .metric-value.green { color: var(--green); }
+    .metric-value.red { color: var(--red); }
+
+    .metric-sub {
+      font-size: 9px;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* =====================================================================
+       RIGHT PANEL — Session Clock + Agent Roster
+    ===================================================================== */
+    #right {
+      grid-area: right;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Session clock */
+    #session-clock {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .session-phase {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .clock-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 32px;
+      font-weight: 300;
+      color: var(--text-primary);
+      letter-spacing: 2px;
+      line-height: 1;
+      text-shadow: 0 0 20px rgba(212,175,55,0.15);
+    }
+
+    .clock-display .colon {
+      animation: blink-colon 1s step-end infinite;
+      color: var(--gold-dim);
+    }
+
+    @keyframes blink-colon {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.15; }
+    }
+
+    .clock-ny-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .countdown-wrap {
+      margin-top: 12px;
+    }
+
+    .countdown-label {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .countdown-bar-bg {
+      height: 3px;
+      background: rgba(212,175,55,0.10);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .countdown-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(to right, var(--gold-dim), var(--gold));
+      transition: width 1s linear;
+    }
+
+    .countdown-timer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+
+    .countdown-event {
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Agent roster */
+    #agent-roster {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .roster-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(212,175,55,0.05);
+      transition: background 0.2s;
+    }
+
+    .roster-entry:hover { background: rgba(212,175,55,0.04); }
+
+    .roster-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .roster-info { flex: 1; min-width: 0; }
+
+    .roster-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    .roster-role {
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-top: 1px;
+    }
+
+    .roster-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 2px;
+    }
+
+    .status-standby { color: var(--text-dim); background: rgba(255,255,255,0.04); }
+    .status-active  { color: var(--green);    background: rgba(41,217,142,0.10); }
+    .status-routing { color: var(--gold);     background: rgba(212,175,55,0.10); animation: blink-status 0.8s step-end infinite; }
+    .status-veto    { color: var(--red);      background: rgba(232,91,91,0.10); }
+
+    @keyframes blink-status {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* =====================================================================
+       FOOTER
+    ===================================================================== */
+    #footer {
+      grid-area: footer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: rgba(7,8,12,0.95);
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    #footer span { display: flex; align-items: center; gap: 8px; }
+
+    .footer-pill {
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 8px;
+      letter-spacing: 2px;
+    }
+
+    /* =====================================================================
+       UTILITIES
+    ===================================================================== */
+    .gold-line {
+      display: block;
+      width: 28px; height: 1px;
+      background: var(--gold);
+      margin: 6px 16px;
+      opacity: 0.5;
+    }
+
+    .flash-update {
+      animation: flash 0.5s ease;
+    }
+
+    @keyframes flash {
+      0%   { background: rgba(212,175,55,0.15); }
+      100% { background: transparent; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       HEADER
+  ═══════════════════════════════════════════════════════════════ -->
+  <header id="header" class="panel">
+    <div class="header-logo">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <circle cx="11" cy="11" r="10" stroke="#d4af37" stroke-width="0.8" opacity="0.5"/>
+        <circle cx="11" cy="11" r="6" stroke="#d4af37" stroke-width="0.8" opacity="0.8"/>
+        <circle cx="11" cy="11" r="2.5" fill="#d4af37"/>
+        <circle cx="11" cy="4" r="1.2" fill="#d4af37" opacity="0.6"/>
+        <circle cx="11" cy="18" r="1.2" fill="#d4af37" opacity="0.6"/>
+        <circle cx="4" cy="11" r="1.2" fill="#d4af37" opacity="0.6"/>
+        <circle cx="18" cy="11" r="1.2" fill="#d4af37" opacity="0.6"/>
+      </svg>
+      <span class="logo-text">F.R.I.D.A.Y.</span>
+      <span class="logo-sep">·</span>
+      <span class="logo-sub">BERU TRADING DESK</span>
+    </div>
+
+    <div class="header-center">
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        <span id="data-source-label">SIMULATED DATA</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="header-date" id="header-date">—</div>
+      <div class="header-clock" id="header-clock">00:00:00</div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       LEFT PANEL
+  ═══════════════════════════════════════════════════════════════ -->
+  <section id="left" class="panel">
+
+    <!-- Market Pulse -->
+    <div id="market-pulse">
+      <div class="section-label">▸ MARKET PULSE</div>
+      <div class="ticker-grid" id="ticker-grid"></div>
+    </div>
+
+    <!-- Signal Log -->
+    <div id="signal-log">
+      <div class="section-label">▸ SIGNAL LOG</div>
+      <div id="signal-entries"></div>
+    </div>
+
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CENTER PANEL
+  ═══════════════════════════════════════════════════════════════ -->
+  <section id="center" class="panel">
+
+    <div class="constellation-wrap">
+      <!-- SVG connection lines -->
+      <svg id="constellation-svg" viewBox="0 0 420 420">
+        <!-- Lines drawn by JS -->
+      </svg>
+
+      <!-- Central Orb (BERU master) -->
+      <div id="orb">
+        <div class="orb-outer">
+          <div class="orb-mid">
+            <div class="orb-label">BERU<br>MASTER</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Specialist nodes injected by JS -->
+    </div>
+
+    <!-- Metrics strip -->
+    <div class="center-metrics">
+      <div class="metric-cell">
+        <div class="metric-label">SESSION</div>
+        <div class="metric-value gold" id="metric-session">—</div>
+        <div class="metric-sub" id="metric-session-sub">NYSE</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">SPY</div>
+        <div class="metric-value" id="metric-spy">—</div>
+        <div class="metric-sub" id="metric-spy-chg">—</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">NVDA</div>
+        <div class="metric-value" id="metric-nvda">—</div>
+        <div class="metric-sub" id="metric-nvda-chg">—</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">BTC</div>
+        <div class="metric-value" id="metric-btc">—</div>
+        <div class="metric-sub" id="metric-btc-chg">—</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       RIGHT PANEL
+  ═══════════════════════════════════════════════════════════════ -->
+  <aside id="right" class="panel">
+
+    <div id="session-clock">
+      <div class="section-label" style="padding-bottom:0;border-bottom:none;">▸ NYSE SESSION</div>
+      <span class="gold-line"></span>
+      <div class="session-phase" id="session-phase">COMPUTING...</div>
+      <div class="clock-display">
+        <span id="clock-h">00</span><span class="colon">:</span><span id="clock-m">00</span><span class="colon">:</span><span id="clock-s">00</span>
+      </div>
+      <div class="clock-ny-time" id="clock-ny-time">— ET</div>
+      <div class="countdown-wrap">
+        <div class="countdown-label" id="countdown-label">NEXT EVENT</div>
+        <div class="countdown-bar-bg">
+          <div class="countdown-bar-fill" id="countdown-bar" style="width:50%"></div>
+        </div>
+        <div class="countdown-timer" id="countdown-timer">00:00:00</div>
+        <div class="countdown-event" id="countdown-event">—</div>
+      </div>
+    </div>
+
+    <div class="section-label">▸ AGENT ROSTER</div>
+    <div id="agent-roster"></div>
+
+  </aside>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════════════ -->
+  <footer id="footer" class="panel">
+    <span>
+      <div class="footer-pill">ONE MASTER · FIVE SPECIALISTS</div>
+    </span>
+    <span>BERU AI · PERSONAL TRADING DESK · BUILT WITH LIVEKIT AGENTS</span>
+    <span>
+      <div class="footer-pill" id="footer-data-mode">MOCK MODE</div>
+    </span>
+  </footer>
+
+</div>
+
+<script>
+/* =========================================================================
+   CONFIGURATION
+========================================================================= */
+const FINNHUB_KEY = ''; // Paste your key here, or leave blank for mock mode
+const FINNHUB_BASE = 'https://finnhub.io/api/v1';
+
+const TICKERS = [
+  { sym: 'SPY',  label: 'S&P 500 ETF' },
+  { sym: 'QQQ',  label: 'Nasdaq ETF' },
+  { sym: 'NVDA', label: 'Nvidia' },
+  { sym: 'BTC',  label: 'Bitcoin' },
+];
+
+const ALL_TICKERS = ['SPY','QQQ','NVDA','BTC','AAPL','TSLA','MSFT','META'];
+
+/* =========================================================================
+   MOCK DATA ENGINE
+========================================================================= */
+const MOCK_BASE = {
+  SPY:  { c: 542.18, d:  3.21, dp:  0.60, h: 543.50, l: 538.90, pc: 538.97 },
+  QQQ:  { c: 471.32, d: -1.14, dp: -0.24, h: 474.00, l: 469.80, pc: 472.46 },
+  NVDA: { c: 131.55, d:  4.87, dp:  3.85, h: 132.10, l: 126.40, pc: 126.68 },
+  BTC:  { c: 61240,  d:  980,  dp:  1.63, h: 61800,  l: 59800,  pc: 60260  },
+  AAPL: { c: 228.87, d:  1.23, dp:  0.54, h: 229.50, l: 226.90, pc: 227.64 },
+  TSLA: { c: 249.10, d: -6.45, dp: -2.52, h: 255.30, l: 247.80, pc: 255.55 },
+  MSFT: { c: 444.02, d:  2.18, dp:  0.49, h: 445.10, l: 441.30, pc: 441.84 },
+  META: { c: 567.22, d:  8.44, dp:  1.51, h: 568.90, l: 558.10, pc: 558.78 },
+};
+
+const live = {}; // current working prices
+
+function initLive() {
+  for (const sym of ALL_TICKERS) {
+    live[sym] = { ...MOCK_BASE[sym] };
+  }
+}
+initLive();
+
+function jitterAll() {
+  for (const sym of ALL_TICKERS) {
+    const b = live[sym];
+    const move = b.c * (Math.random() * 0.003 - 0.0015);
+    b.c = Math.max(0.01, +(b.c + move).toFixed(sym === 'BTC' ? 0 : 2));
+    b.d = +(b.c - b.pc).toFixed(2);
+    b.dp = +((b.d / b.pc) * 100).toFixed(2);
+    b.h = Math.max(b.h, b.c);
+    b.l = Math.min(b.l, b.c);
+  }
+}
+
+/* Sparkline history */
+const SPARK_HISTORY = {};
+for (const sym of ALL_TICKERS) {
+  SPARK_HISTORY[sym] = Array.from({ length: 30 }, (_, i) =>
+    MOCK_BASE[sym].c * (1 + (Math.random() - 0.5) * 0.01 * (i / 30))
+  );
+}
+
+function updateSparkHistory() {
+  for (const sym of ALL_TICKERS) {
+    SPARK_HISTORY[sym].push(live[sym].c);
+    if (SPARK_HISTORY[sym].length > 40) SPARK_HISTORY[sym].shift();
+  }
+}
+
+function sparkPath(data, width, height) {
+  if (data.length < 2) return '';
+  const mn = Math.min(...data), mx = Math.max(...data);
+  const range = mx - mn || 1;
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * width;
+    const y = height - ((v - mn) / range) * height;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return 'M' + pts.join('L');
+}
+
+/* =========================================================================
+   AGENT ROSTER DATA
+========================================================================= */
+const AGENTS = [
+  { id: 'beru',     name: 'BERU',     role: 'MASTER ORCHESTRATOR', color: 'var(--beru-color)',     status: 'active',  icon: '◎' },
+  { id: 'atlas',    name: 'ATLAS',    role: 'MARKET INTELLIGENCE',  color: 'var(--atlas-color)',    status: 'standby', icon: '◈' },
+  { id: 'athena',   name: 'ATHENA',   role: 'CHART ANALYST',        color: 'var(--athena-color)',   status: 'standby', icon: '◇' },
+  { id: 'sentinel', name: 'SENTINEL', role: 'RISK OFFICER',         color: 'var(--sentinel-color)', status: 'standby', icon: '◉' },
+  { id: 'browser',  name: 'BROWSER',  role: 'WEB NAVIGATOR',        color: 'var(--browser-color)',  status: 'standby', icon: '◫' },
+];
+
+/* =========================================================================
+   SIGNAL LOG MESSAGES
+========================================================================= */
+const SIGNAL_POOL = [
+  { type:'gold',    agent:'BERU',     msg:'Desk online. Five specialists on standby.' },
+  { type:'info',    agent:'ATLAS',    msg:'Market pulse initialized — SPY, QQQ, NVDA, BTC.' },
+  { type:'success', agent:'BERU',     msg:'All agent nodes connected and responsive.' },
+  { type:'info',    agent:'ATLAS',    msg:'NYSE session status computed from local clock.' },
+  { type:'warn',    agent:'SENTINEL', msg:'Risk limits active: max position $5,000.' },
+  { type:'info',    agent:'ATHENA',   msg:'Chart analysis engine ready.' },
+  { type:'success', agent:'BROWSER',  msg:'Playwright browser agent standing by.' },
+  { type:'info',    agent:'ATLAS',    msg:'NVDA leading gains: +3.85% session.' },
+  { type:'warn',    agent:'SENTINEL', msg:'TSLA showing elevated volatility — monitor.' },
+  { type:'info',    agent:'ATLAS',    msg:'BTC consolidating above key support.' },
+  { type:'success', agent:'ATHENA',   msg:'SPY holding above session open — bullish bias.' },
+  { type:'info',    agent:'BERU',     msg:'Routing engine active. Say a command to begin.' },
+  { type:'info',    agent:'ATLAS',    msg:'QQQ slightly underperforming broad market.' },
+  { type:'gold',    agent:'BERU',     msg:'HUD rendering complete. Desk is live.' },
+  { type:'warn',    agent:'SENTINEL', msg:'FOMC calendar event detected: elevated risk.' },
+  { type:'success', agent:'ATHENA',   msg:'META printing higher highs — strong momentum.' },
+  { type:'info',    agent:'ATLAS',    msg:'MSFT Azure cloud revenue beat estimates.' },
+  { type:'info',    agent:'BERU',     msg:'Voice command: "What\'s Apple trading at?"' },
+  { type:'info',    agent:'ATLAS',    msg:'Quote fetched: AAPL $228.87, +0.54%.' },
+  { type:'success', agent:'BERU',     msg:'Handoff complete. Returning to master.' },
+];
+
+let signalIdx = 0;
+
+function addSignalEntry(type, agent, msg) {
+  const log = document.getElementById('signal-entries');
+  const now = new Date();
+  const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const el = document.createElement('div');
+  el.className = `signal-entry ${type}`;
+  el.innerHTML = `
+    <span class="signal-time">${ts}</span>
+    <span class="signal-agent">${agent}</span>
+    <span class="signal-msg">${msg}</span>
+  `;
+  log.prepend(el);
+  // Keep max 50 entries
+  while (log.children.length > 50) log.removeChild(log.lastChild);
+}
+
+function drainInitialSignals() {
+  const initial = SIGNAL_POOL.slice(0, 6);
+  initial.reverse().forEach(s => addSignalEntry(s.type, s.agent, s.msg));
+  signalIdx = 6;
+}
+
+function addRandomSignal() {
+  if (signalIdx < SIGNAL_POOL.length) {
+    const s = SIGNAL_POOL[signalIdx++];
+    addSignalEntry(s.type, s.agent, s.msg);
+  } else {
+    // Cycle with live price mentions
+    const syms = ['SPY','NVDA','AAPL','BTC','MSFT','TSLA'];
+    const sym = syms[Math.floor(Math.random() * syms.length)];
+    const q = live[sym];
+    const sign = q.dp >= 0 ? '+' : '';
+    const msgs = [
+      { type:'info',    agent:'ATLAS',    msg:`${sym} update: $${fmt(q.c, sym)} (${sign}${q.dp.toFixed(2)}%)` },
+      { type:'success', agent:'ATHENA',   msg:`${sym} structure intact — trend continues.` },
+      { type:'info',    agent:'BERU',     msg:`Monitoring ${sym} at $${fmt(q.c, sym)}.` },
+      { type:'warn',    agent:'SENTINEL', msg:`${sym} position limit: $5,000 max.` },
+    ];
+    const s = msgs[Math.floor(Math.random() * msgs.length)];
+    addSignalEntry(s.type, s.agent, s.msg);
+  }
+}
+
+function fmt(val, sym) {
+  if (sym === 'BTC') return val.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return val.toFixed(2);
+}
+
+/* =========================================================================
+   TICKER GRID
+========================================================================= */
+function buildTickerGrid() {
+  const grid = document.getElementById('ticker-grid');
+  grid.innerHTML = '';
+  TICKERS.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'ticker-card';
+    card.id = `card-${t.sym}`;
+    card.innerHTML = `
+      <div class="ticker-bar" id="bar-${t.sym}"></div>
+      <div class="ticker-symbol">${t.sym}</div>
+      <div class="ticker-price" id="price-${t.sym}">—</div>
+      <div class="ticker-change" id="change-${t.sym}">—</div>
+      <div class="ticker-spark">
+        <svg viewBox="0 0 80 20" preserveAspectRatio="none">
+          <path id="spark-${t.sym}" stroke="#d4af37" stroke-width="1" fill="none"/>
+        </svg>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function updateTickerCard(sym) {
+  const q = live[sym];
+  const isUp = q.dp >= 0;
+  const sign = isUp ? '+' : '';
+  const color = isUp ? 'var(--green)' : 'var(--red)';
+
+  const priceEl = document.getElementById(`price-${sym}`);
+  const changeEl = document.getElementById(`change-${sym}`);
+  const barEl = document.getElementById(`bar-${sym}`);
+  const sparkEl = document.getElementById(`spark-${sym}`);
+  const cardEl = document.getElementById(`card-${sym}`);
+
+  if (!priceEl) return;
+
+  const newPrice = sym === 'BTC'
+    ? `$${q.c.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+    : `$${q.c.toFixed(2)}`;
+
+  if (priceEl.textContent !== newPrice) {
+    priceEl.style.color = color;
+    priceEl.textContent = newPrice;
+    cardEl.classList.add('flash-update');
+    setTimeout(() => cardEl.classList.remove('flash-update'), 500);
+  }
+
+  changeEl.textContent = `${sign}${q.d.toFixed(2)}  ${sign}${q.dp.toFixed(2)}%`;
+  changeEl.className = `ticker-change ${isUp ? 'up' : 'down'}`;
+  barEl.className = `ticker-bar ${isUp ? 'up' : 'down'}`;
+
+  // Sparkline
+  const hist = SPARK_HISTORY[sym];
+  const path = sparkPath(hist, 80, 20);
+  if (sparkEl) {
+    sparkEl.setAttribute('d', path);
+    sparkEl.setAttribute('stroke', isUp ? 'var(--green)' : 'var(--red)');
+  }
+}
+
+function updateAllTickers() {
+  TICKERS.forEach(t => updateTickerCard(t.sym));
+}
+
+/* =========================================================================
+   CENTER METRICS STRIP
+========================================================================= */
+function updateMetrics() {
+  const spy = live['SPY'], nvda = live['NVDA'], btc = live['BTC'];
+  document.getElementById('metric-spy').textContent  = `$${spy.c.toFixed(2)}`;
+  document.getElementById('metric-spy-chg').textContent  = `${spy.dp >= 0 ? '+' : ''}${spy.dp.toFixed(2)}%`;
+  document.getElementById('metric-spy-chg').style.color  = spy.dp >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('metric-nvda').textContent = `$${nvda.c.toFixed(2)}`;
+  document.getElementById('metric-nvda-chg').textContent = `${nvda.dp >= 0 ? '+' : ''}${nvda.dp.toFixed(2)}%`;
+  document.getElementById('metric-nvda-chg').style.color = nvda.dp >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('metric-btc').textContent  = `$${btc.c.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  document.getElementById('metric-btc-chg').textContent  = `${btc.dp >= 0 ? '+' : ''}${btc.dp.toFixed(2)}%`;
+  document.getElementById('metric-btc-chg').style.color  = btc.dp >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+/* =========================================================================
+   CONSTELLATION (agent nodes)
+========================================================================= */
+// Node positions: angles from center of 420x420 canvas, radius ~150
+const NODE_POSITIONS = [
+  { id: 'atlas',    angleDeg: 90  },
+  { id: 'athena',   angleDeg: 162 },
+  { id: 'sentinel', angleDeg: 234 },
+  { id: 'browser',  angleDeg: 306 },
+  { id: 'gesture',  angleDeg: 18  },
+];
+
+const CENTER = { x: 210, y: 210 };
+const RADIUS = 148;
+
+function degToRad(d) { return d * Math.PI / 180; }
+
+function nodePos(angleDeg) {
+  const r = degToRad(angleDeg - 90);
+  return {
+    x: CENTER.x + RADIUS * Math.cos(r),
+    y: CENTER.y + RADIUS * Math.sin(r),
+  };
+}
+
+const EXTRA_AGENTS = [
+  { id: 'gesture', name: 'GESTURE', role: 'HAND CONTROLLER', color: 'var(--teal)', status: 'standby', icon: '◐' },
+];
+const ALL_AGENTS = [...AGENTS, ...EXTRA_AGENTS];
+
+function buildConstellation() {
+  const wrap = document.querySelector('.constellation-wrap');
+  const svg = document.getElementById('constellation-svg');
+
+  NODE_POSITIONS.forEach(np => {
+    const agent = ALL_AGENTS.find(a => a.id === np.id);
+    if (!agent) return;
+    const pos = nodePos(np.angleDeg);
+
+    // SVG line
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', CENTER.x); line.setAttribute('y1', CENTER.y);
+    line.setAttribute('x2', pos.x);   line.setAttribute('y2', pos.y);
+    line.setAttribute('class', 'conn-line');
+    line.style.stroke = agent.color.replace('var(--', '').replace(')', '');
+    line.style.strokeOpacity = '0.20';
+    svg.appendChild(line);
+
+    // Node DOM element
+    const node = document.createElement('div');
+    node.className = `agent-node node-standby`;
+    node.id = `node-${agent.id}`;
+    node.style.left = `${pos.x}px`;
+    node.style.top  = `${pos.y}px`;
+    node.innerHTML = `
+      <div class="node-ring" style="color:${agent.color};border-color:${agent.color};">
+        <div class="node-status-dot"></div>
+        <span class="node-icon">${agent.icon}</span>
+      </div>
+      <span class="node-label">${agent.name}</span>
+    `;
+    wrap.appendChild(node);
+  });
+}
+
+/* =========================================================================
+   AGENT ROSTER (right panel)
+========================================================================= */
+function buildRoster() {
+  const roster = document.getElementById('agent-roster');
+  ALL_AGENTS.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'roster-entry';
+    el.id = `roster-${a.id}`;
+    el.innerHTML = `
+      <div class="roster-dot" style="background:${a.color};color:${a.color};"></div>
+      <div class="roster-info">
+        <div class="roster-name" style="color:${a.color}">${a.name}</div>
+        <div class="roster-role">${a.role}</div>
+      </div>
+      <div class="roster-status status-${a.status}" id="rstatus-${a.id}">${a.status.toUpperCase()}</div>
+    `;
+    roster.appendChild(el);
+  });
+}
+
+/* =========================================================================
+   NYSE SESSION CLOCK
+========================================================================= */
+const SESSION_SCHEDULE = [
+  { name: 'CLOSED',      start:  0 * 60,       end:  4 * 60,      color: 'var(--text-dim)' },
+  { name: 'PRE-MARKET',  start:  4 * 60,       end:  9 * 60 + 30, color: 'var(--gold)' },
+  { name: 'OPEN',        start:  9 * 60 + 30,  end: 16 * 60,      color: 'var(--green)' },
+  { name: 'AFTER-HOURS', start: 16 * 60,       end: 20 * 60,      color: 'var(--orange)' },
+  { name: 'CLOSED',      start: 20 * 60,       end: 24 * 60,      color: 'var(--text-dim)' },
+];
+
+function getSessionInfo(nyMinutes) {
+  for (const s of SESSION_SCHEDULE) {
+    if (nyMinutes >= s.start && nyMinutes < s.end) {
+      const nextIdx = SESSION_SCHEDULE.indexOf(s) + 1;
+      const next = SESSION_SCHEDULE[nextIdx] || SESSION_SCHEDULE[0];
+      const secsLeft = (s.end - nyMinutes) * 60;
+      const secsSession = (s.end - s.start) * 60;
+      const secsElapsed = secsSession - secsLeft;
+      return {
+        phase: s.name,
+        color: s.color,
+        secsLeft,
+        secsSession,
+        secsElapsed,
+        nextName: nextIdx < SESSION_SCHEDULE.length
+          ? (nextIdx === 4 ? 'Pre-Market Opens' :
+             next.name === 'OPEN' ? 'NYSE Opens' :
+             next.name === 'AFTER-HOURS' ? 'After-Hours Open' :
+             next.name === 'PRE-MARKET' ? 'Pre-Market Opens' : 'Session Ends')
+          : 'Pre-Market Opens',
+      };
+    }
+  }
+  return SESSION_SCHEDULE[0];
+}
+
+function fmtCountdown(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = Math.floor(secs % 60);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateClock() {
+  const now = new Date();
+
+  // Local time display
+  document.getElementById('header-clock').textContent =
+    `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  document.getElementById('header-date').textContent =
+    now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+
+  // New York time
+  const nyStr = now.toLocaleString('en-US', { timeZone: 'America/New_York', hour12: false });
+  const nyDate = new Date(nyStr);
+  const nyH = nyDate.getHours(), nyM = nyDate.getMinutes(), nyS = nyDate.getSeconds();
+  const nyMinTotal = nyH * 60 + nyM + nyS / 60;
+
+  document.getElementById('clock-h').textContent = String(nyH).padStart(2, '0');
+  document.getElementById('clock-m').textContent = String(nyM).padStart(2, '0');
+  document.getElementById('clock-s').textContent = String(nyS).padStart(2, '0');
+  document.getElementById('clock-ny-time').textContent =
+    `${String(nyH).padStart(2,'0')}:${String(nyM).padStart(2,'0')} NEW YORK`;
+
+  const info = getSessionInfo(nyMinTotal);
+
+  document.getElementById('session-phase').textContent = info.phase;
+  document.getElementById('session-phase').style.color = info.color;
+  document.getElementById('metric-session').textContent = info.phase;
+  document.getElementById('metric-session').style.color = info.color;
+
+  document.getElementById('countdown-timer').textContent = fmtCountdown(info.secsLeft);
+  document.getElementById('countdown-event').textContent = `Until: ${info.nextName}`;
+
+  // Progress bar: how far through current session
+  const pct = Math.min(100, (info.secsElapsed / info.secsSession) * 100);
+  document.getElementById('countdown-bar').style.width = `${pct}%`;
+}
+
+/* =========================================================================
+   LIVE DATA FETCH (Finnhub)
+========================================================================= */
+async function fetchFinnhubQuote(sym) {
+  const url = `${FINNHUB_BASE}/quote?symbol=${sym}&token=${FINNHUB_KEY}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const d = await resp.json();
+  if (!d.c) throw new Error('empty quote');
+  return { c: d.c, d: d.d, dp: d.dp, h: d.h, l: d.l, pc: d.pc };
+}
+
+async function refreshLiveData() {
+  if (!FINNHUB_KEY) return;
+  try {
+    const results = await Promise.allSettled(ALL_TICKERS.map(sym => fetchFinnhubQuote(sym)));
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') {
+        const sym = ALL_TICKERS[i];
+        live[sym] = { ...live[sym], ...r.value };
+        SPARK_HISTORY[sym].push(r.value.c);
+        if (SPARK_HISTORY[sym].length > 40) SPARK_HISTORY[sym].shift();
+      }
+    });
+    document.getElementById('data-source-label').textContent = 'LIVE DATA · FINNHUB';
+    document.getElementById('footer-data-mode').textContent  = 'LIVE MODE';
+  } catch (e) {
+    console.warn('Finnhub refresh failed:', e);
+  }
+}
+
+/* =========================================================================
+   AGENT ACTIVITY SIMULATION
+========================================================================= */
+let agentTimers = {};
+
+function setAgentStatus(id, status) {
+  const rStatus = document.getElementById(`rstatus-${id}`);
+  const node = document.getElementById(`node-${id}`);
+  if (rStatus) {
+    rStatus.className = `roster-status status-${status}`;
+    rStatus.textContent = status.toUpperCase();
+  }
+  if (node) {
+    node.className = `agent-node node-${status}`;
+  }
+}
+
+function simulateActivity() {
+  const nonMaster = ['atlas', 'athena', 'sentinel', 'browser', 'gesture'];
+  const target = nonMaster[Math.floor(Math.random() * nonMaster.length)];
+  setAgentStatus(target, 'routing');
+  addSignalEntry('gold', 'BERU', `Routing to ${target.toUpperCase()}...`);
+  setTimeout(() => {
+    setAgentStatus(target, 'active');
+    setTimeout(() => {
+      setAgentStatus(target, 'standby');
+    }, 2000 + Math.random() * 2000);
+  }, 600);
+}
+
+/* =========================================================================
+   BOOT SEQUENCE
+========================================================================= */
+async function boot() {
+  buildTickerGrid();
+  buildConstellation();
+  buildRoster();
+  drainInitialSignals();
+  updateClock();
+  updateAllTickers();
+  updateMetrics();
+
+  // Set BERU as active
+  setAgentStatus('beru', 'active');
+
+  // Update clock every second
+  setInterval(updateClock, 1000);
+
+  // Jitter mock prices every 4s
+  setInterval(() => {
+    jitterAll();
+    updateSparkHistory();
+    updateAllTickers();
+    updateMetrics();
+  }, 4000);
+
+  // Add signal log entries periodically
+  setInterval(addRandomSignal, 5000 + Math.random() * 3000);
+
+  // Simulate agent activity every 12-20s
+  setInterval(simulateActivity, 12000 + Math.random() * 8000);
+
+  // Fetch live Finnhub data if key provided
+  if (FINNHUB_KEY) {
+    await refreshLiveData();
+    setInterval(refreshLiveData, 60000); // every minute
+  }
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>

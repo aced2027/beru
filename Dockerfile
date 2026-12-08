@@ -19,6 +19,9 @@ ENV UV_COMPILE_BYTECODE=1
 ENV HF_HOME=/app/.cache/huggingface
 ENV TORCH_HOME=/app/.cache/torch
 
+# Store Playwright browsers in a predictable location.
+ENV PLAYWRIGHT_BROWSERS_PATH=/app/.cache/ms-playwright
+
 # --- Build stage ---
 # Install dependencies, build native extensions, and prepare the application
 FROM base AS build
@@ -27,11 +30,18 @@ FROM base AS build
 # gcc: C compiler needed for building Python packages with C extensions
 # g++: C++ compiler needed for building Python packages with C++ extensions
 # python3-dev: Python development headers needed for compilation
+# Playwright needs extra libs for browser install (libx11, etc.)
 # We clean up the apt cache after installation to keep the image size down
 RUN apt-get update && apt-get install -y \
     gcc \
     g++ \
     python3-dev \
+    libx11-6 \
+    libx11-xcb1 \
+    libxcb1 \
+    libxext6 \
+    libxfixes3 \
+    libxrandr2 \
   && rm -rf /var/lib/apt/lists/*
 
 # Create a new directory for our application code
@@ -47,6 +57,9 @@ RUN mkdir -p src
 # This creates a virtual environment and installs all dependencies
 # Ensure your uv.lock file is checked in for consistency across environments
 RUN uv sync --locked
+
+# Install Playwright Chromium browser and its system dependencies
+RUN uv run playwright install --with-deps chromium
 
 # Pre-download any ML models or files the agent needs
 # This runs before COPY . . so the download layer is cached across code-only changes.
@@ -74,7 +87,30 @@ RUN adduser \
     --uid "${UID}" \
     appuser
 
-# Copy the application and virtual environment with correct ownership in a single layer
+# Install Playwright Chromium runtime dependencies (no build tools needed).
+RUN apt-get update && apt-get install -y \
+    libglib2.0-0 \
+    libnss3 \
+    libnspr4 \
+    libdbus-1-3 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libxkbcommon0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxrandr2 \
+    libgbm1 \
+    libpango-1.0-0 \
+    libcairo2 \
+    libasound2 \
+    libatspi2.0-0 \
+    libwayland-client0 \
+  && rm -rf /var/lib/apt/lists/*
+
+# Copy the application, virtual environment, and Playwright browser from build stage.
 # This avoids expensive recursive chown and excludes build tools from the final image
 COPY --from=build --chown=appuser:appuser /app /app
 

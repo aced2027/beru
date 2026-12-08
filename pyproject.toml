@@ -9,9 +9,22 @@ description = "Simple voice AI assistant built with LiveKit Agents for Python"
 requires-python = ">=3.10, <3.15"
 
 dependencies = [
-    "livekit-agents>=1.6.9",
+    "ddgs>=9.16.0",
+    "livekit-agents[google,images]~=1.5",
     "livekit-plugins-ai-coustics~=0.2",
+    "playwright>=1.50",
     "python-dotenv",
+    "mediapipe>=0.10",
+    "opencv-python>=4.8",
+    "pyautogui>=0.9",
+    "psutil>=5.9",
+    "Pillow>=10.0",
+    "pygame>=2.6.0",
+    "PyOpenGL>=3.1.7",
+    "httpx>=0.28.1",
+    "motor>=3.7.1",
+    "pydantic>=2.13.5",
+    "requests>=2.31.0",
 ]
 
 [dependency-groups]
