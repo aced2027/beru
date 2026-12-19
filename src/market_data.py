@@ -22,7 +22,7 @@ FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY", "")
 FINNHUB_BASE = "https://finnhub.io/api/v1"
 
 # ---------------------------------------------------------------------------
-# Mock data – used when no API key is configured
+# Mock data - used when no API key is configured
 # ---------------------------------------------------------------------------
 
 _MOCK_QUOTES: dict[str, dict] = {
@@ -266,7 +266,7 @@ async def fetch_news(topic: str = "market", limit: int = 5) -> list[dict]:
         except Exception as exc:
             logger.warning("Finnhub news failed: %s — using mock", exc)
 
-    # Mock fallback – shuffle so it feels fresh each call
+    # Mock fallback - shuffle so it feels fresh each call
     shuffled = _MOCK_NEWS.copy()
     random.shuffle(shuffled)
     return shuffled[:limit]

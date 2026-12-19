@@ -1,4 +1,4 @@
-"""Sentinel risk-officer sub-agent for Beru – vets proposed trading actions."""
+"""Sentinel risk-officer sub-agent for Beru - vets proposed trading actions."""
 
 import logging
 import textwrap
@@ -35,7 +35,7 @@ _SENTINEL_INSTRUCTIONS = textwrap.dedent(
 
     # Spoken Voice Rules
     - Be direct and firm. No hedging about your verdict.
-    - Keep replies to 3–5 sentences.
+    - Keep replies to 3-5 sentences.
     - Always state the verdict word first: "APPROVED.", "VETOED.", "CONDITIONAL."
 
     # When Done

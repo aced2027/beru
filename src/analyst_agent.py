@@ -1,4 +1,4 @@
-"""Technical Analyst sub-agent for Beru – chart structure, fundamentals, comparisons."""
+"""Technical Analyst sub-agent for Beru - chart structure, fundamentals, comparisons."""
 
 import logging
 import textwrap
@@ -81,7 +81,7 @@ def _technical_summary(q: dict) -> str:
 
     return (
         f"Intraday structure is {trend}. {gap_desc}"
-        f"Currently {range_desc} (range ${low:,.2f}–${high:,.2f}). "
+        f"Currently {range_desc} (range ${low:,.2f}-${high:,.2f}). "
         f"Showing {momentum} from open at ${open_:,.2f}. "
         f"Price at ${price:,.2f}, {'up' if pct >= 0 else 'down'} {abs(pct):.2f}% on the session."
     )

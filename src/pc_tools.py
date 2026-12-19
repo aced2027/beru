@@ -1,4 +1,4 @@
-"""PC access tools for Beru – file system, apps, commands, system info, clipboard, screenshots."""
+"""PC access tools for Beru - file system, apps, commands, system info, clipboard, screenshots."""
 
 import asyncio
 import logging
@@ -43,7 +43,9 @@ async def list_directory(context: RunContext, path: str = "."):
         if not target.is_dir():
             return f"'{path}' is not a directory."
 
-        entries = sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+        entries = sorted(
+            target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())
+        )
         lines = []
         for entry in entries[:100]:
             if entry.is_dir():
@@ -257,13 +259,19 @@ async def list_running_processes(context: RunContext):
         for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_info"]):
             try:
                 info = proc.info
-                mem_mb = info["memory_info"].rss / (1024 * 1024) if info["memory_info"] else 0
-                procs.append({
-                    "pid": info["pid"],
-                    "name": info["name"],
-                    "cpu": info["cpu_percent"] or 0,
-                    "mem_mb": mem_mb,
-                })
+                mem_mb = (
+                    info["memory_info"].rss / (1024 * 1024)
+                    if info["memory_info"]
+                    else 0
+                )
+                procs.append(
+                    {
+                        "pid": info["pid"],
+                        "name": info["name"],
+                        "cpu": info["cpu_percent"] or 0,
+                        "mem_mb": mem_mb,
+                    }
+                )
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 
@@ -300,7 +308,10 @@ async def kill_process(context: RunContext, name_or_pid: str):
         killed = []
         for proc in psutil.process_iter(["pid", "name"]):
             try:
-                if proc.info["name"] and name_or_pid.lower() in proc.info["name"].lower():
+                if (
+                    proc.info["name"]
+                    and name_or_pid.lower() in proc.info["name"].lower()
+                ):
                     proc.terminate()
                     killed.append(f"{proc.info['name']} (PID {proc.info['pid']})")
             except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -310,7 +321,9 @@ async def kill_process(context: RunContext, name_or_pid: str):
             return f"Terminated {len(killed)} process(es): {', '.join(killed)}"
         return f"No process found matching '{name_or_pid}'."
     except psutil.AccessDenied:
-        return f"Access denied: cannot kill '{name_or_pid}'. Try running as administrator."
+        return (
+            f"Access denied: cannot kill '{name_or_pid}'. Try running as administrator."
+        )
     except Exception as e:
         return f"Error killing process '{name_or_pid}': {e}"
 
@@ -327,7 +340,11 @@ async def get_system_info(context: RunContext):
         uname = platform.uname()
         cpu_freq = psutil.cpu_freq()
         mem = psutil.virtual_memory()
-        disk = psutil.disk_usage("/") if sys.platform != "win32" else psutil.disk_usage("C:\\")
+        disk = (
+            psutil.disk_usage("/")
+            if sys.platform != "win32"
+            else psutil.disk_usage("C:\\")
+        )
 
         info = [
             f"OS: {uname.system} {uname.release} ({uname.version})",
@@ -340,10 +357,12 @@ async def get_system_info(context: RunContext):
         if cpu_freq:
             info.append(f"CPU Frequency: {cpu_freq.current:.0f} MHz")
 
-        info.extend([
-            f"RAM: {mem.used / (1024**3):.1f} GB / {mem.total / (1024**3):.1f} GB ({mem.percent}% used)",
-            f"Disk (C:): {disk.used / (1024**3):.1f} GB / {disk.total / (1024**3):.1f} GB ({disk.percent}% used)",
-        ])
+        info.extend(
+            [
+                f"RAM: {mem.used / (1024**3):.1f} GB / {mem.total / (1024**3):.1f} GB ({mem.percent}% used)",
+                f"Disk (C:): {disk.used / (1024**3):.1f} GB / {disk.total / (1024**3):.1f} GB ({disk.percent}% used)",
+            ]
+        )
 
         try:
             battery = psutil.sensors_battery()
@@ -357,7 +376,9 @@ async def get_system_info(context: RunContext):
         uptime = datetime.now() - boot_time
         hours, remainder = divmod(int(uptime.total_seconds()), 3600)
         minutes = remainder // 60
-        info.append(f"Uptime: {hours}h {minutes}m (booted {boot_time.strftime('%Y-%m-%d %H:%M')})")
+        info.append(
+            f"Uptime: {hours}h {minutes}m (booted {boot_time.strftime('%Y-%m-%d %H:%M')})"
+        )
 
         return "\n".join(info)
     except Exception as e:
@@ -384,7 +405,9 @@ async def get_clipboard(context: RunContext):
         try:
             result = subprocess.run(
                 ["powershell", "-command", "Get-Clipboard"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True,
+                text=True,
+                timeout=5,
             )
             text = result.stdout.strip()
             if not text:
@@ -413,7 +436,8 @@ async def set_clipboard(context: RunContext, text: str):
         try:
             process = subprocess.Popen(
                 ["powershell", "-command", f"Set-Clipboard -Value '{text}'"],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
             )
             process.wait(timeout=5)
             return f"Copied {len(text)} characters to clipboard."
@@ -429,7 +453,9 @@ async def set_clipboard(context: RunContext, text: str):
 
 
 @function_tool
-async def take_desktop_screenshot(context: RunContext, file_name: str = "desktop_screenshot.png"):
+async def take_desktop_screenshot(
+    context: RunContext, file_name: str = "desktop_screenshot.png"
+):
     """Take a screenshot of the entire desktop screen.
 
     Args:

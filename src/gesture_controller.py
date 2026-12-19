@@ -1,5 +1,6 @@
-"""Hand gesture controller – uses MediaPipe + OpenCV to track hands and pyautogui to control mouse."""
+"""Hand gesture controller - uses MediaPipe + OpenCV to track hands and pyautogui to control mouse."""
 
+import contextlib
 import logging
 import threading
 import time
@@ -59,7 +60,9 @@ class GestureController:
             return
         self._show_overlay = show_overlay
         self._running = True
-        self._thread = threading.Thread(target=self._run_loop, daemon=True, name="gesture-ctrl")
+        self._thread = threading.Thread(
+            target=self._run_loop, daemon=True, name="gesture-ctrl"
+        )
         self._thread.start()
         logger.info("Gesture controller started (overlay=%s)", show_overlay)
 
@@ -92,7 +95,9 @@ class GestureController:
     @staticmethod
     def _distance(lm1, lm2) -> float:
         """Euclidean distance between two landmarks."""
-        return ((lm1.x - lm2.x) ** 2 + (lm1.y - lm2.y) ** 2 + (lm1.z - lm2.z) ** 2) ** 0.5
+        return (
+            (lm1.x - lm2.x) ** 2 + (lm1.y - lm2.y) ** 2 + (lm1.z - lm2.z) ** 2
+        ) ** 0.5
 
     def _run_loop(self) -> None:
         """Main gesture tracking loop — runs in a background thread."""
@@ -110,7 +115,11 @@ class GestureController:
         from mediapipe.tasks.python import vision
 
         # NOTE: Assumes hand_landmarker.task is in the current dir or src/ directory
-        model_path = 'src/hand_landmarker.task' if __import__('os').path.exists('src/hand_landmarker.task') else 'hand_landmarker.task'
+        model_path = (
+            "src/hand_landmarker.task"
+            if __import__("os").path.exists("src/hand_landmarker.task")
+            else "hand_landmarker.task"
+        )
 
         base_options = python.BaseOptions(model_asset_path=model_path)
         options = vision.HandLandmarkerOptions(
@@ -118,7 +127,7 @@ class GestureController:
             num_hands=1,
             min_hand_detection_confidence=0.7,
             min_hand_presence_confidence=0.6,
-            min_tracking_confidence=0.6
+            min_tracking_confidence=0.6,
         )
         detector = vision.HandLandmarker.create_from_options(options)
 
@@ -160,10 +169,24 @@ class GestureController:
                 if self._show_overlay:
                     # Draw status info
                     status = "GESTURE CONTROL ACTIVE"
-                    cv2.putText(frame, status, (10, 30),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-                    cv2.putText(frame, "Press 'Q' to stop", (10, frame_h - 20),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+                    cv2.putText(
+                        frame,
+                        status,
+                        (10, 30),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.7,
+                        (0, 255, 0),
+                        2,
+                    )
+                    cv2.putText(
+                        frame,
+                        "Press 'Q' to stop",
+                        (10, frame_h - 20),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5,
+                        (200, 200, 200),
+                        1,
+                    )
 
                     cv2.imshow("Beru Gesture Control", frame)
                     key = cv2.waitKey(1) & 0xFF
@@ -181,10 +204,8 @@ class GestureController:
 
             # Clean up state
             if self._dragging:
-                try:
+                with contextlib.suppress(Exception):
                     pyautogui.mouseUp()
-                except Exception:
-                    pass
                 self._dragging = False
             self._prev_pinch = False
             self._prev_scroll_y = None
@@ -193,8 +214,8 @@ class GestureController:
     def _process_gestures(self, lm, frame_w: int, frame_h: int) -> None:
         """Interpret hand landmarks and perform mouse actions."""
 
-        index_tip = lm[8]   # Index finger tip
-        thumb_tip = lm[4]   # Thumb tip
+        index_tip = lm[8]  # Index finger tip
+        thumb_tip = lm[4]  # Thumb tip
         middle_tip = lm[12]  # Middle finger tip
 
         fingers_up = self._count_fingers(lm)
@@ -221,7 +242,11 @@ class GestureController:
         if fingers_up == 2 and not is_pinch:
             avg_y = (index_tip.y + middle_tip.y) / 2
             if self._prev_scroll_y is not None:
-                delta = (self._prev_scroll_y - avg_y) * self.SCROLL_SENSITIVITY * self._sensitivity
+                delta = (
+                    (self._prev_scroll_y - avg_y)
+                    * self.SCROLL_SENSITIVITY
+                    * self._sensitivity
+                )
                 if abs(delta) > 0.02:
                     scroll_amount = int(delta * 100)
                     pyautogui.scroll(scroll_amount)
@@ -260,13 +285,14 @@ class GestureController:
                 self._dragging = False
             self._prev_pinch = False
 
-
     @staticmethod
     def _open_camera() -> "cv2.VideoCapture | None":
         """Try multiple camera indices and backends to find a working webcam."""
         import sys
 
-        backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
+        backends = (
+            [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
+        )
         for backend in backends:
             for idx in range(5):
                 cap = cv2.VideoCapture(idx, backend)

@@ -31,7 +31,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
-        python-version: "3.14"
+        python-version: "3.12"
 
     - name: Install dependencies
       run: UV_GIT_LFS=1 uv sync
@@ -43,4 +43,5 @@ jobs:
       run: curl -sSL https://get.livekit.io/cli | bash
 
     - name: Run simulations
+      if: ${{ env.LIVEKIT_URL != '' }}
       run: lk agent simulate --scenarios scenarios.yaml

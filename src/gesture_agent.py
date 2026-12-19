@@ -1,4 +1,4 @@
-"""Gesture control sub-agent for Beru – manages hand gesture tracking as a LiveKit agent."""
+"""Gesture control sub-agent for Beru - manages hand gesture tracking as a LiveKit agent."""
 
 import logging
 import textwrap
@@ -74,7 +74,9 @@ class GestureAgent(Agent):
 
         try:
             gesture_controller.start(show_overlay=show_overlay)
-            overlay_msg = "with visual overlay" if show_overlay else "running in background"
+            overlay_msg = (
+                "with visual overlay" if show_overlay else "running in background"
+            )
             return (
                 f"Gesture control started {overlay_msg}.\n\n"
                 "Gestures available:\n"

@@ -18,6 +18,7 @@ DB_NAME = "beru_trading_desk"
 
 _client: AsyncIOMotorClient | None = None
 
+
 def get_client() -> AsyncIOMotorClient | None:
     """Get the AsyncIOMotorClient singleton."""
     global _client
@@ -35,12 +36,14 @@ def get_client() -> AsyncIOMotorClient | None:
             return None
     return _client
 
+
 def get_db():
     """Get the Beru database instance."""
     client = get_client()
     if client is not None:
         return client[DB_NAME]
     return None
+
 
 async def close_db_connection():
     """Close the MongoDB connection cleanly."""

@@ -1,4 +1,6 @@
 """3D Sci-Fi Spatial File Explorer (Stark HUD Aesthetic) — Full Mouse/Keyboard + Gesture Controls"""
+
+# ruff: noqa: F403, F405
 import argparse
 import logging
 import math
@@ -7,6 +9,7 @@ import random
 import sys
 import threading
 import time
+from typing import ClassVar
 
 import cv2
 import mediapipe as mp
@@ -28,7 +31,9 @@ GREEN_GLOW = (0.2, 1.0, 0.4)
 WHITE = (1.0, 1.0, 1.0)
 
 
-def create_text_texture(text: str, font: pygame.font.Font, color: tuple) -> tuple[int, int, int]:
+def create_text_texture(
+    text: str, font: pygame.font.Font, color: tuple
+) -> tuple[int, int, int]:
     """Render Pygame text to an OpenGL texture."""
     r, g, b = int(color[0] * 255), int(color[1] * 255), int(color[2] * 255)
     text_surface = font.render(text, True, (r, g, b), (0, 0, 0))
@@ -42,7 +47,15 @@ def create_text_texture(text: str, font: pygame.font.Font, color: tuple) -> tupl
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
     glTexImage2D(
-        GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, text_data
+        GL_TEXTURE_2D,
+        0,
+        GL_RGBA,
+        width,
+        height,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        text_data,
     )
 
     return texture, width, height
@@ -60,8 +73,13 @@ def draw_ring(radius: float, segments: int = 32):
 class ContextMenu:
     """A simple context menu rendered on screen for file operations."""
 
-    ITEMS = ["Open / Play", "Delete", "File Info", "Cancel"]
-    COLORS = [GREEN_GLOW, RED_GLOW, CYAN_GLOW, CYAN_DIM]
+    ITEMS: ClassVar[list[str]] = ["Open / Play", "Delete", "File Info", "Cancel"]
+    COLORS: ClassVar[list[tuple[float, ...]]] = [
+        GREEN_GLOW,
+        RED_GLOW,
+        CYAN_GLOW,
+        CYAN_DIM,
+    ]
 
     def __init__(self):
         self.visible = False
@@ -110,7 +128,9 @@ class ContextMenu:
             pygame.draw.rect(screen, border_color, (x, y, item_w, item_h), 1)
             # Text
             r, g, b = self.COLORS[i]
-            text_surf = font.render(label, True, (int(r * 255), int(g * 255), int(b * 255)))
+            text_surf = font.render(
+                label, True, (int(r * 255), int(g * 255), int(b * 255))
+            )
             screen.blit(text_surf, (x + 10, y + 6))
 
 
@@ -118,7 +138,10 @@ class DataNode:
     """Represents a file as a sci-fi holographic data node."""
 
     def __init__(
-        self, filepath: str = "", filename: str = "", font: pygame.font.Font | None = None
+        self,
+        filepath: str = "",
+        filename: str = "",
+        font: pygame.font.Font | None = None,
     ):
         self.x = random.uniform(-5, 5)
         self.y = random.uniform(-3, 3)
@@ -149,14 +172,18 @@ class DataNode:
         # File info
         self.filepath = filepath
         self.filename = filename
-        self.is_dir = os.path.isdir(filepath) if filepath and filepath != "None" else False
+        self.is_dir = (
+            os.path.isdir(filepath) if filepath and filepath != "None" else False
+        )
         self.texture = None
         self.tex_w = 0
         self.tex_h = 0
 
         if font and filename:
             color = CYAN_BRIGHT if self.is_dir else CYAN_GLOW
-            self.texture, self.tex_w, self.tex_h = create_text_texture(filename, font, color)
+            self.texture, self.tex_w, self.tex_h = create_text_texture(
+                filename, font, color
+            )
 
     def update(self):
         if self.deleting:
@@ -279,7 +306,7 @@ class GestureInput:
 
     def __init__(self):
         self.active = False
-        self.cursor_x = 0.0  # normalised 0–1
+        self.cursor_x = 0.0  # normalised 0-1
         self.cursor_y = 0.0
         self.clicking = False
         self.right_clicking = False
@@ -295,7 +322,9 @@ class GestureInput:
         if self.active:
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, daemon=True, name="gesture-input")
+        self._thread = threading.Thread(
+            target=self._loop, daemon=True, name="gesture-input"
+        )
         self._thread.start()
 
     def stop(self):
@@ -306,14 +335,20 @@ class GestureInput:
 
     @staticmethod
     def _open_camera():
-        backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
+        backends = (
+            [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
+        )
         for backend in backends:
             for idx in range(5):
                 cap = cv2.VideoCapture(idx, backend)
                 if cap.isOpened():
                     ret, _ = cap.read()
                     if ret:
-                        logger.info("Gesture input: opened webcam index=%d backend=%s", idx, backend)
+                        logger.info(
+                            "Gesture input: opened webcam index=%d backend=%s",
+                            idx,
+                            backend,
+                        )
                         return cap
                     cap.release()
         return None
@@ -347,13 +382,13 @@ class GestureInput:
         from mediapipe.tasks import python
         from mediapipe.tasks.python import vision
 
-        base_options = python.BaseOptions(model_asset_path='src/hand_landmarker.task')
+        base_options = python.BaseOptions(model_asset_path="src/hand_landmarker.task")
         options = vision.HandLandmarkerOptions(
             base_options=base_options,
             num_hands=1,
             min_hand_detection_confidence=0.7,
             min_hand_presence_confidence=0.6,
-            min_tracking_confidence=0.6
+            min_tracking_confidence=0.6,
         )
         detector = vision.HandLandmarker.create_from_options(options)
 
@@ -400,7 +435,9 @@ class GestureInput:
                     elif fingers == 2 and not pinch:
                         avg_y = (lm[8].y + lm[12].y) / 2
                         if self._prev_scroll_y is not None:
-                            delta = (self._prev_scroll_y - avg_y) * self.SCROLL_SENSITIVITY
+                            delta = (
+                                self._prev_scroll_y - avg_y
+                            ) * self.SCROLL_SENSITIVITY
                             self.scroll_delta = delta
                         self._prev_scroll_y = avg_y
                         self.clicking = False
@@ -426,7 +463,14 @@ class GestureInput:
             self.active = False
 
 
-def draw_hud_overlay(screen: pygame.Surface, font: pygame.font.Font, display: tuple, target_dir: str, node_count: int, gesture_active: bool = False):
+def draw_hud_overlay(
+    screen: pygame.Surface,
+    font: pygame.font.Font,
+    display: tuple,
+    target_dir: str,
+    node_count: int,
+    gesture_active: bool = False,
+):
     """Draw HUD info panel on the 2D Pygame overlay."""
     screen.fill((0, 0, 0, 0))  # Transparent
 
@@ -464,11 +508,15 @@ def main():
     pygame.init()
     pygame.font.init()
     display = [1280, 720]
-    screen = pygame.display.set_mode(display, DOUBLEBUF | OPENGL | RESIZABLE)
+    pygame.display.set_mode(display, DOUBLEBUF | OPENGL | RESIZABLE)
     pygame.display.set_caption(f"Beru: Sci-Fi Spatial Explorer - {target_dir}")
 
     # Fonts
-    font_name = pygame.font.match_font("consolas") or pygame.font.match_font("courier") or pygame.font.get_default_font()
+    font_name = (
+        pygame.font.match_font("consolas")
+        or pygame.font.match_font("courier")
+        or pygame.font.get_default_font()
+    )
     font_3d = pygame.font.Font(font_name, 28)
     font_hud = pygame.font.Font(font_name, 16)
 
@@ -485,7 +533,7 @@ def main():
 
     # Camera zoom
     camera_z = -10.0
-    camera_zoom_speed = 1.5   # pixels of scroll -> Z movement
+    camera_zoom_speed = 1.5  # pixels of scroll -> Z movement
     camera_z_min = -30.0
     camera_z_max = -2.0
 
@@ -536,7 +584,7 @@ def main():
                 camera_z += scroll_amount * 0.1 * camera_zoom_speed
                 camera_z = max(camera_z_min, min(camera_z_max, camera_z))
 
-            if not hasattr(gesture, 'last_mx'):
+            if not hasattr(gesture, "last_mx"):
                 gesture.last_mx, gesture.last_my = g_mx, g_my
 
             rel_x = g_mx - gesture.last_mx
@@ -544,35 +592,59 @@ def main():
             gesture.last_mx, gesture.last_my = g_mx, g_my
 
             # Inject a MOUSEMOTION so the rest of the loop sees the gesture cursor
-            pygame.event.post(pygame.event.Event(
-                pygame.MOUSEMOTION, pos=(g_mx, g_my), rel=(rel_x, rel_y), buttons=(0, 0, 0),
-            ))
+            pygame.event.post(
+                pygame.event.Event(
+                    pygame.MOUSEMOTION,
+                    pos=(g_mx, g_my),
+                    rel=(rel_x, rel_y),
+                    buttons=(0, 0, 0),
+                )
+            )
 
             # Pinch start -> left click down
             if gesture.clicking and not gesture_was_clicking:
-                pygame.event.post(pygame.event.Event(
-                    pygame.MOUSEBUTTONDOWN, pos=(g_mx, g_my), button=1,
-                ))
+                pygame.event.post(
+                    pygame.event.Event(
+                        pygame.MOUSEBUTTONDOWN,
+                        pos=(g_mx, g_my),
+                        button=1,
+                    )
+                )
             # Pinch release -> left click up
             if not gesture.clicking and gesture_was_clicking:
-                pygame.event.post(pygame.event.Event(
-                    pygame.MOUSEBUTTONUP, pos=(g_mx, g_my), button=1,
-                ))
+                pygame.event.post(
+                    pygame.event.Event(
+                        pygame.MOUSEBUTTONUP,
+                        pos=(g_mx, g_my),
+                        button=1,
+                    )
+                )
             gesture_was_clicking = gesture.clicking
 
             # Fist -> right click
             if gesture.right_clicking and not gesture_was_right_clicking:
-                pygame.event.post(pygame.event.Event(
-                    pygame.MOUSEBUTTONDOWN, pos=(g_mx, g_my), button=3,
-                ))
+                pygame.event.post(
+                    pygame.event.Event(
+                        pygame.MOUSEBUTTONDOWN,
+                        pos=(g_mx, g_my),
+                        button=3,
+                    )
+                )
             if not gesture.right_clicking and gesture_was_right_clicking:
-                pygame.event.post(pygame.event.Event(
-                    pygame.MOUSEBUTTONUP, pos=(g_mx, g_my), button=3,
-                ))
+                pygame.event.post(
+                    pygame.event.Event(
+                        pygame.MOUSEBUTTONUP,
+                        pos=(g_mx, g_my),
+                        button=3,
+                    )
+                )
             gesture_was_right_clicking = gesture.right_clicking
         # --- Hover detection ---
         if gesture.active:
-            mouse_x, mouse_y = int(gesture.cursor_x * display[0]), int(gesture.cursor_y * display[1])
+            mouse_x, mouse_y = (
+                int(gesture.cursor_x * display[0]),
+                int(gesture.cursor_y * display[1]),
+            )
         else:
             mouse_x, mouse_y = pygame.mouse.get_pos()
         ndc_x = (mouse_x / display[0]) * 2 - 1
@@ -612,7 +684,7 @@ def main():
 
             elif event.type == pygame.VIDEORESIZE:
                 display[0], display[1] = event.w, event.h
-                screen = pygame.display.set_mode(display, DOUBLEBUF | OPENGL | RESIZABLE)
+                pygame.display.set_mode(display, DOUBLEBUF | OPENGL | RESIZABLE)
                 overlay = pygame.Surface(display, pygame.SRCALPHA)
                 glViewport(0, 0, display[0], display[1])
                 glMatrixMode(GL_PROJECTION)
@@ -692,7 +764,9 @@ def main():
                     grabbed_node.rot_speed_2 = dx * 0.2
 
                 if context_menu.visible:
-                    context_menu.selected_index = context_menu.hit_test(mouse_x, mouse_y, display[1])
+                    context_menu.selected_index = context_menu.hit_test(
+                        mouse_x, mouse_y, display[1]
+                    )
 
         # --- Render 3D ---
         glClearColor(0.02, 0.02, 0.05, 1.0)
@@ -722,11 +796,13 @@ def main():
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
         # Draw HUD and context menu to the overlay surface, then blit to OpenGL
-        draw_hud_overlay(overlay, font_hud, display, target_dir, len(nodes), gesture.active)
+        draw_hud_overlay(
+            overlay, font_hud, display, target_dir, len(nodes), gesture.active
+        )
         context_menu.draw_2d(overlay, font_hud)
 
         # Convert the overlay to an OpenGL texture and render it as a fullscreen quad
-        if hasattr(pygame.image, 'tobytes'):
+        if hasattr(pygame.image, "tobytes"):
             overlay_data = pygame.image.tobytes(overlay, "RGBA", True)
         else:
             overlay_data = pygame.image.tostring(overlay, "RGBA", True)
@@ -736,16 +812,27 @@ def main():
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
         glTexImage2D(
-            GL_TEXTURE_2D, 0, GL_RGBA, display[0], display[1], 0,
-            GL_RGBA, GL_UNSIGNED_BYTE, overlay_data,
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA,
+            display[0],
+            display[1],
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            overlay_data,
         )
         glEnable(GL_TEXTURE_2D)
         glColor4f(1, 1, 1, 1)
         glBegin(GL_QUADS)
-        glTexCoord2f(0, 1); glVertex2f(0, 0)
-        glTexCoord2f(1, 1); glVertex2f(display[0], 0)
-        glTexCoord2f(1, 0); glVertex2f(display[0], display[1])
-        glTexCoord2f(0, 0); glVertex2f(0, display[1])
+        glTexCoord2f(0, 1)
+        glVertex2f(0, 0)
+        glTexCoord2f(1, 1)
+        glVertex2f(display[0], 0)
+        glTexCoord2f(1, 0)
+        glVertex2f(display[0], display[1])
+        glTexCoord2f(0, 0)
+        glVertex2f(0, display[1])
         glEnd()
         glDisable(GL_TEXTURE_2D)
         glDeleteTextures([tex_id])
@@ -775,6 +862,7 @@ def _open_file(filepath: str):
             os.startfile(filepath)
         else:
             import subprocess
+
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             subprocess.call([opener, filepath])
     except Exception as e:
@@ -789,6 +877,7 @@ def _delete_file(node: DataNode, nodes: list[DataNode]):
     try:
         if os.path.isdir(node.filepath):
             import shutil
+
             shutil.rmtree(node.filepath)
         else:
             os.remove(node.filepath)
@@ -814,6 +903,7 @@ def _show_file_info(node: DataNode):
         # Show a system popup
         try:
             import ctypes
+
             ctypes.windll.user32.MessageBoxW(0, info, "Beru: File Info", 0x40)
         except Exception:
             pass

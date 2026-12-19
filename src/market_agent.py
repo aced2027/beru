@@ -1,4 +1,4 @@
-"""Market Intelligence sub-agent for Beru – live quotes, news, and movers."""
+"""Market Intelligence sub-agent for Beru - live quotes, news, and movers."""
 
 import logging
 import textwrap

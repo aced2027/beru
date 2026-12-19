@@ -148,7 +148,9 @@ class BrowserAgent(Agent):
             url: The web address (e.g. "google.com", "https://github.com", "duckduckgo.com").
         """
         clean_url = url.strip()
-        if not clean_url.startswith(("http://", "https://", "about:", "chrome:", "data:", "file:")):
+        if not clean_url.startswith(
+            ("http://", "https://", "about:", "chrome:", "data:", "file:")
+        ):
             clean_url = "https://" + clean_url
 
         page = await self._get_page()
@@ -160,7 +162,9 @@ class BrowserAgent(Agent):
 
         summary = await self._page_summary(page)
         interactive = await self._interactive_summary(page)
-        return f"Loaded: {clean_url}\n\n{summary}\n\nInteractive elements:\n{interactive}"
+        return (
+            f"Loaded: {clean_url}\n\n{summary}\n\nInteractive elements:\n{interactive}"
+        )
 
     @function_tool
     async def go_back(self):
@@ -251,7 +255,9 @@ class BrowserAgent(Agent):
                 await locator.press("Enter")
                 with contextlib.suppress(Exception):
                     await page.wait_for_load_state("domcontentloaded", timeout=5000)
-            return f"Typed '{text}' into '{field_description}'" + (" and pressed Enter." if press_enter else ".")
+            return f"Typed '{text}' into '{field_description}'" + (
+                " and pressed Enter." if press_enter else "."
+            )
         except Exception as e:
             raise ToolError(f"Could not type into '{field_description}': {e}") from e
 
@@ -282,10 +288,14 @@ class BrowserAgent(Agent):
             await locator.hover()
             return f"Hovered over '{description_or_selector}'."
         except Exception as e:
-            raise ToolError(f"Could not hover over '{description_or_selector}': {e}") from e
+            raise ToolError(
+                f"Could not hover over '{description_or_selector}': {e}"
+            ) from e
 
     @function_tool
-    async def drag_and_drop(self, source_description_or_selector: str, target_description_or_selector: str):
+    async def drag_and_drop(
+        self, source_description_or_selector: str, target_description_or_selector: str
+    ):
         """Drag an element and drop it on another element.
 
         Args:
@@ -294,8 +304,12 @@ class BrowserAgent(Agent):
         """
         page = await self._get_page()
         try:
-            source_locator = await browser_manager.find_element(page, source_description_or_selector)
-            target_locator = await browser_manager.find_element(page, target_description_or_selector)
+            source_locator = await browser_manager.find_element(
+                page, source_description_or_selector
+            )
+            target_locator = await browser_manager.find_element(
+                page, target_description_or_selector
+            )
             await source_locator.drag_to(target_locator)
             return f"Dragged '{source_description_or_selector}' to '{target_description_or_selector}'."
         except Exception as e:
@@ -321,7 +335,9 @@ class BrowserAgent(Agent):
                 selected = await locator.select_option(value=option)
             return f"Selected option '{option}' in '{field_description}'."
         except Exception as e:
-            raise ToolError(f"Could not select '{option}' in '{field_description}': {e}") from e
+            raise ToolError(
+                f"Could not select '{option}' in '{field_description}': {e}"
+            ) from e
 
     @function_tool
     async def set_checkbox(self, field_description: str, checked: bool = True):
@@ -383,7 +399,9 @@ class BrowserAgent(Agent):
             await locator.scroll_into_view_if_needed()
             return f"Scrolled '{description_or_selector}' into view."
         except Exception as e:
-            raise ToolError(f"Could not scroll to '{description_or_selector}': {e}") from e
+            raise ToolError(
+                f"Could not scroll to '{description_or_selector}': {e}"
+            ) from e
 
     # -------------------------------------------------------------------------
     # Page Inspection & Data Extraction
@@ -464,7 +482,9 @@ class BrowserAgent(Agent):
 
             return "Invalid extract_type specified."
         except Exception as e:
-            raise ToolError(f"Could not extract {extract_type} from '{selector}': {e}") from e
+            raise ToolError(
+                f"Could not extract {extract_type} from '{selector}': {e}"
+            ) from e
 
     # -------------------------------------------------------------------------
     # Tab & Window Management
@@ -481,7 +501,9 @@ class BrowserAgent(Agent):
             page = await browser_manager.new_page()
             if url:
                 clean_url = url.strip()
-                if not clean_url.startswith(("http://", "https://", "about:", "chrome:", "data:", "file:")):
+                if not clean_url.startswith(
+                    ("http://", "https://", "about:", "chrome:", "data:", "file:")
+                ):
                     clean_url = "https://" + clean_url
                 await page.goto(clean_url, wait_until="domcontentloaded")
             tab_id = browser_manager.active_page_id
@@ -511,7 +533,9 @@ class BrowserAgent(Agent):
         lines = []
         for t in tabs:
             prefix = "* [ACTIVE]" if t["is_active"] else " "
-            lines.append(f"{prefix} ID: {t['id']} | Title: '{t['title']}' | URL: {t['url']}")
+            lines.append(
+                f"{prefix} ID: {t['id']} | Title: '{t['title']}' | URL: {t['url']}"
+            )
         return "Open browser tabs:\n" + "\n".join(lines)
 
     @function_tool
@@ -570,7 +594,9 @@ class BrowserAgent(Agent):
     # -------------------------------------------------------------------------
 
     @function_tool
-    async def take_screenshot(self, full_page: bool = False, file_name: str | None = None):
+    async def take_screenshot(
+        self, full_page: bool = False, file_name: str | None = None
+    ):
         """Take a screenshot of the current browser page and save it to disk.
 
         Args:

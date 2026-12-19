@@ -148,9 +148,7 @@ class BrowserManager:
                 await page.close()
 
         if self._active_page_id == target_id:
-            remaining = [
-                pid for pid, pg in self._pages.items() if not pg.is_closed()
-            ]
+            remaining = [pid for pid, pg in self._pages.items() if not pg.is_closed()]
             self._active_page_id = remaining[-1] if remaining else None
 
     async def close_all_pages(self) -> None:
@@ -182,9 +180,7 @@ class BrowserManager:
 
     @property
     def page_ids(self) -> list[str]:
-        return [
-            pid for pid, pg in self._pages.items() if not pg.is_closed()
-        ]
+        return [pid for pid, pg in self._pages.items() if not pg.is_closed()]
 
     async def find_element(self, page: Page, target: str) -> Locator:
         """Smart element locator supporting roles, text, labels, placeholders, and CSS/XPath."""
