@@ -10,6 +10,7 @@ KMS
 *.egg-info
 .pytest_cache
 .ruff_cache
+_cleanup_backup/
 
 # Claude Code
 .claude/settings.local.json
