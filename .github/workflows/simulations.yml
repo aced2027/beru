@@ -37,7 +37,7 @@ jobs:
       run: UV_GIT_LFS=1 uv sync
 
     - name: Download model files
-      run: uv run python src/agent.py download-files
+      run: uv run --module livekit.agents download-files
 
     - name: Install LiveKit CLI
       run: curl -sSL https://get.livekit.io/cli | bash
